@@ -47,4 +47,8 @@ dependencies {
 
     implementation(libs.koin.android)
     implementation(libs.koin.android.compose)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

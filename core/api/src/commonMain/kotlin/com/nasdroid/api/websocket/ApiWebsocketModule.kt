@@ -29,7 +29,7 @@ import org.koin.dsl.module
  */
 val ApiWebsocketModule = module {
     singleOf(::DdpWebsocketClient)
-    singleOf(::JsonRpcWebsocketClient)
+    single { JsonRpcWebsocketClient() }
 
     singleOf(::JsonRpcAlertApi) bind AlertApi::class
     singleOf(::JsonRpcAuthApi) bind AuthApi::class

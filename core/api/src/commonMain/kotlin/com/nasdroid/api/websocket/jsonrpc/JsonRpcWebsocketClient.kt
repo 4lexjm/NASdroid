@@ -1,27 +1,31 @@
 package com.nasdroid.api.websocket.jsonrpc
 
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.pingInterval
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.Frame
+import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -56,7 +60,16 @@ val JsonRpcSerializer: Json = Json {
  * Before executing any calls, you'll need to [connect] successfully.
  */
 @OptIn(ExperimentalAtomicApi::class)
-class JsonRpcWebsocketClient {
+class JsonRpcWebsocketClient internal constructor(
+    private val sessionOpener: suspend (url: String) -> WebSocketSession,
+) {
+    /**
+     * Creates a [JsonRpcWebsocketClient] backed by the default Ktor WebSocket [HttpClient].
+     */
+    constructor() : this(
+        sessionOpener = { url -> WebsocketKtorClient.webSocketSession(urlString = url) },
+    )
+
     private val idCounter = AtomicInt(1)
 
     private val bootstrapLock = Mutex()
@@ -64,6 +77,7 @@ class JsonRpcWebsocketClient {
     private val pendingRequests = mutableMapOf<Int, CompletableDeferred<JsonObject>>()
     private val notifications = MutableSharedFlow<Notification>(extraBufferCapacity = 64)
     private var readerJob: Job? = null
+    private var lastConnectedUrl: String? = null
 
     private val _state = MutableStateFlow<State>(State.Disconnected)
 
@@ -86,10 +100,11 @@ class JsonRpcWebsocketClient {
         bootstrapLock.withLock {
             when (val current = state.value) {
                 is State.Connected -> {
+                    _state.value = State.Disconnected
                     readerJob?.cancel()
                     readerJob = null
-                    current.webSocketSession.close()
-                    _state.value = State.Disconnected
+                    runCatching { current.webSocketSession.close() }
+                    failAllPendingRequests(IllegalStateException("Reconnecting WebSocket session."))
                 }
                 is State.Connecting -> {
                     error("Cannot connect when already connecting.")
@@ -98,11 +113,13 @@ class JsonRpcWebsocketClient {
             }
             _state.value = State.Connecting
             try {
-                val webSocket = openWebSocketWithFallback(url)
+                val webSocket = openWebSocketWithFallback(sessionOpener, url)
+                val connectedState = State.Connected(webSocket)
+                lastConnectedUrl = url
+                _state.value = connectedState
                 readerJob = webSocket.launch {
-                    listenForMessages(webSocket)
+                    listenForMessages(connectedState)
                 }
-                _state.value = State.Connected(webSocket)
             } finally {
                 // Ensure state is never connecting when we finish
                 if (_state.value is State.Connecting) {
@@ -112,41 +129,35 @@ class JsonRpcWebsocketClient {
         }
     }
 
-    private suspend fun openWebSocketWithFallback(url: String): DefaultClientWebSocketSession {
-        return try {
-            WebsocketKtorClient.webSocketSession(urlString = url)
-        } catch (primaryException: Exception) {
-            if (primaryException is CancellationException) {
-                throw primaryException
-            }
-            val fallbackUrl = when {
-                url.endsWith("/websocket") -> url.removeSuffix("/websocket") + "/api/current"
-                url.endsWith("/api/current") -> url.removeSuffix("/api/current") + "/websocket"
-                else -> null
-            }
-            if (fallbackUrl != null) {
-                try {
-                    WebsocketKtorClient.webSocketSession(urlString = fallbackUrl)
-                } catch (_: Exception) {
-                    throw primaryException
-                }
-            } else {
-                throw primaryException
-            }
+    /**
+     * Reconnects to the most recently connected server URL.
+     *
+     * @throws IllegalStateException if [connect] has never succeeded on this client.
+     */
+    suspend fun reconnect() {
+        val targetUrl = bootstrapLock.withLock {
+            checkNotNull(lastConnectedUrl) { "Cannot reconnect before a server URL has been connected." }
         }
+        connect(targetUrl)
     }
 
-    private suspend fun listenForMessages(webSocket: DefaultClientWebSocketSession) {
+    private suspend fun listenForMessages(connectedState: State.Connected) {
         try {
-            for (frame in webSocket.incoming) {
+            for (frame in connectedState.webSocketSession.incoming) {
                 if (frame is Frame.Text) {
                     handleIncomingTextFrame(frame.readText())
                 }
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: Exception) {
             // Connection closed or failed
         } finally {
-            failAllPendingRequests(IllegalStateException("WebSocket session closed."))
+            withContext(NonCancellable) {
+                if (_state.compareAndSet(connectedState, State.Disconnected)) {
+                    failAllPendingRequests(IllegalStateException("WebSocket session closed."))
+                }
+            }
         }
     }
 
@@ -198,11 +209,11 @@ class JsonRpcWebsocketClient {
         bootstrapLock.withLock {
             when (val currentState = state.value) {
                 is State.Connected -> {
+                    _state.value = State.Disconnected
                     readerJob?.cancel()
                     readerJob = null
-                    currentState.webSocketSession.close()
+                    runCatching { currentState.webSocketSession.close() }
                     failAllPendingRequests(IllegalStateException("Client disconnected."))
-                    _state.value = State.Disconnected
                 }
                 is State.Connecting -> {
                     error("Attempted to disconnect while connecting. This should be impossible!")
@@ -230,6 +241,7 @@ class JsonRpcWebsocketClient {
      * situation, nothing was sent to the server.
      * @throws DeserializeError if the client failed to deserialize the method result.
      */
+    @Suppress("ThrowsCount", "TooGenericExceptionCaught")
     suspend fun <T, P> callMethod(
         method: String,
         serializer: KSerializer<T>,
@@ -256,8 +268,10 @@ class JsonRpcWebsocketClient {
             currentState.webSocketSession.send(Frame.Text(serializedString))
             responseDeferred.await()
         } catch (e: Throwable) {
-            pendingRequestsLock.withLock {
-                pendingRequests.remove(requestId)
+            withContext(NonCancellable) {
+                pendingRequestsLock.withLock {
+                    pendingRequests.remove(requestId)
+                }
             }
             throw e
         }
@@ -268,11 +282,13 @@ class JsonRpcWebsocketClient {
             throw DeserializeError(e, responseObject.toString())
         }
         when (result) {
-            is ResponseError -> throw MethodCallError(
-                errorCode = result.error.code,
-                message = result.error.message,
-                data = result.error.data,
-            )
+            is ResponseError -> {
+                throw MethodCallError(
+                    errorCode = result.error.code,
+                    message = result.error.message,
+                    data = result.error.data,
+                )
+            }
             is ResponseMessage<*> -> {
                 @Suppress("UNCHECKED_CAST")
                 return result.result as T
@@ -314,52 +330,52 @@ class JsonRpcWebsocketClient {
     fun <T> subscribe(
         collection: String,
         serializer: KSerializer<T>,
-    ): Flow<T> {
+    ): Flow<T> = channelFlow {
+        check(state.value is State.Connected) { "Client must be connected before subscribing!" }
         var subscriptionId: String? = null
-        return notifications
-            .filter { it.method == "collection_update" }
-            .mapNotNull { notification ->
-                val update = try {
-                    JsonRpcSerializer.decodeFromJsonElement(
-                        CollectionUpdateParams.serializer(),
-                        notification.params
-                    )
-                } catch (_: SerializationException) {
-                    null
-                }
-                if (update != null && update.collection == collection && update.fields != null) {
-                    try {
-                        JsonRpcSerializer.decodeFromJsonElement(serializer, update.fields)
-                    } catch (_: SerializationException) {
-                        null
-                    }
-                } else {
-                    null
-                }
-            }
-            .onStart {
-                subscriptionId = callMethod(
-                    method = "core.subscribe",
-                    serializer = String.serializer(),
-                    params = listOf(collection),
+        val notificationJob = launch(start = CoroutineStart.UNDISPATCHED) {
+            notifications
+                .filter { notification -> notification.method == "collection_update" }
+                .mapNotNull { notification -> decodeCollectionUpdate(notification, collection, serializer) }
+                .collect { item -> send(item) }
+        }
+        val disconnectJob = launch(start = CoroutineStart.UNDISPATCHED) {
+            state.first { current -> current is State.Disconnected }
+            close(IllegalStateException("WebSocket session closed."))
+        }
+        try {
+            subscriptionId = callMethod(
+                method = "core.subscribe",
+                serializer = String.serializer(),
+                params = listOf(collection),
+                paramSerializer = String.serializer()
+            )
+            awaitClose()
+        } finally {
+            notificationJob.cancel()
+            disconnectJob.cancel()
+            unsubscribeSafely(subscriptionId)
+        }
+    }
+
+    private suspend fun unsubscribeSafely(subscriptionId: String?) {
+        if (subscriptionId == null || state.value !is State.Connected) {
+            return
+        }
+        withContext(NonCancellable) {
+            try {
+                callMethod(
+                    method = "core.unsubscribe",
+                    serializer = JsonElement.serializer(),
+                    params = listOf(subscriptionId),
                     paramSerializer = String.serializer()
                 )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Ignore unsubscribe errors on completion
             }
-            .onCompletion {
-                val idToUnsubscribe = subscriptionId
-                if (idToUnsubscribe != null && state.value is State.Connected) {
-                    try {
-                        callMethod(
-                            method = "core.unsubscribe",
-                            serializer = JsonElement.serializer(),
-                            params = listOf(idToUnsubscribe),
-                            paramSerializer = String.serializer()
-                        )
-                    } catch (_: Exception) {
-                        // Ignore unsubscribe errors on completion
-                    }
-                }
-            }
+        }
     }
 
     /**
@@ -378,7 +394,7 @@ class JsonRpcWebsocketClient {
          * @property webSocketSession The internal websocket session powering the client.
          */
         data class Connected(
-            internal val webSocketSession: DefaultClientWebSocketSession,
+            internal val webSocketSession: WebSocketSession,
         ) : State
 
         /**
@@ -386,6 +402,70 @@ class JsonRpcWebsocketClient {
          * get set up.
          */
         data object Disconnected : State
+    }
+}
+
+private const val LEGACY_WEBSOCKET_PATH = "/websocket"
+private const val CURRENT_API_PATH = "/api/current"
+
+private fun fallbackWebsocketUrl(url: String): String? {
+    return when {
+        url.endsWith(LEGACY_WEBSOCKET_PATH) -> url.removeSuffix(LEGACY_WEBSOCKET_PATH) + CURRENT_API_PATH
+        url.endsWith(CURRENT_API_PATH) -> url.removeSuffix(CURRENT_API_PATH) + LEGACY_WEBSOCKET_PATH
+        else -> null
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun tryOpenSession(
+    sessionOpener: suspend (url: String) -> WebSocketSession,
+    url: String,
+): Result<WebSocketSession> {
+    return try {
+        Result.success(sessionOpener(url))
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
+}
+
+private suspend fun openWebSocketWithFallback(
+    sessionOpener: suspend (url: String) -> WebSocketSession,
+    url: String,
+): WebSocketSession {
+    val primaryResult = tryOpenSession(sessionOpener, url)
+    primaryResult.getOrNull()?.let { session ->
+        return session
+    }
+    val primaryException = requireNotNull(primaryResult.exceptionOrNull())
+    val fallbackUrl = fallbackWebsocketUrl(url) ?: throw primaryException
+    return tryOpenSession(sessionOpener, fallbackUrl).getOrElse {
+        throw primaryException
+    }
+}
+
+private fun <T> decodeCollectionUpdate(
+    notification: Notification,
+    collection: String,
+    serializer: KSerializer<T>,
+): T? {
+    val update = try {
+        JsonRpcSerializer.decodeFromJsonElement(
+            CollectionUpdateParams.serializer(),
+            notification.params,
+        )
+    } catch (_: SerializationException) {
+        null
+    }
+    return if (update != null && update.collection == collection && update.fields != null) {
+        try {
+            JsonRpcSerializer.decodeFromJsonElement(serializer, update.fields)
+        } catch (_: SerializationException) {
+            null
+        }
+    } else {
+        null
     }
 }
 
