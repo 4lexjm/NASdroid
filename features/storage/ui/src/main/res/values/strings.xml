@@ -36,4 +36,9 @@
     <string name="zfs_health_status_degraded_disks">%s degraded disks</string>
     <string name="usage_health_status_low_space">Low free space</string>
     <string name="usage_health_status_no_space">No free space</string>
+
+    <string name="pool_details_title">Pool Details</string>
+    <string name="pool_details_coming_soon">Pool details are coming soon.</string>
+    <string name="storage_load_error">Failed to load storage pools.</string>
+    <string name="storage_retry">Retry</string>
 </resources>

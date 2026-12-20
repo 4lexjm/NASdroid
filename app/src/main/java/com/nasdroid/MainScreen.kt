@@ -1,4 +1,3 @@
-@file:Suppress("StringLiteralDuplication") // No plans to deal with this at the moment.
 package com.nasdroid
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,14 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Dataset
-import androidx.compose.material.icons.filled.FolderShared
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Lan
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsPower
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Icon
@@ -41,7 +33,7 @@ import com.nasdroid.navigation.ProvideNavigationItems
 import com.nasdroid.navigation.drawer.NavigationDrawerLayout
 import com.nasdroid.power.ui.PowerOptionsDialog
 
-internal val NavigationDrawerItems = listOf(
+internal val MainNavigationItems = listOf(
     NavigationItem(
         icon = Icons.Default.Dashboard,
         labelRes = R.string.feature_dashboard,
@@ -51,36 +43,6 @@ internal val NavigationDrawerItems = listOf(
         icon = Icons.Default.Storage,
         labelRes = R.string.feature_storage,
         route = "storage"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Dataset,
-        labelRes = R.string.feature_datasets,
-        route = "datasets"
-    ),
-    NavigationItem(
-        icon = Icons.Default.FolderShared,
-        labelRes = R.string.feature_shares,
-        route = "shares"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Security,
-        labelRes = R.string.feature_data_protection,
-        route = "data_protection"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Lan,
-        labelRes = R.string.feature_network,
-        route = "network"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Key,
-        labelRes = R.string.feature_credentials,
-        route = "credentials"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Computer,
-        labelRes = R.string.feature_virtualization,
-        route = "virtualization"
     ),
     NavigationItem(
         icon = Icons.Default.Apps,
@@ -91,82 +53,6 @@ internal val NavigationDrawerItems = listOf(
         icon = Icons.Default.Analytics,
         labelRes = R.string.feature_reporting,
         route = "reporting"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Settings,
-        labelRes = R.string.feature_system_settings,
-        route = "system_settings"
-    ),
-)
-
-internal val NavigationRailItems = listOf(
-    NavigationItem(
-        icon = Icons.Default.Dashboard,
-        labelRes = R.string.feature_dashboard,
-        route = "dashboard"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Dataset,
-        labelRes = R.string.feature_datasets,
-        route = "datasets"
-    ),
-    NavigationItem(
-        icon = Icons.Default.FolderShared,
-        labelRes = R.string.feature_shares,
-        route = "shares"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Security,
-        labelRes = R.string.feature_data_protection,
-        route = "data_protection"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Lan,
-        labelRes = R.string.feature_network,
-        route = "network"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Key,
-        labelRes = R.string.feature_credentials,
-        route = "credentials"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Apps,
-        labelRes = R.string.feature_apps,
-        route = "apps"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Settings,
-        labelRes = R.string.feature_system_settings,
-        route = "system_settings"
-    ),
-)
-
-internal val BottomNavigationItems = listOf(
-    NavigationItem(
-        icon = Icons.Default.Dashboard,
-        labelRes = R.string.feature_dashboard,
-        route = "dashboard"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Storage,
-        labelRes = R.string.feature_storage,
-        route = "storage"
-    ),
-    NavigationItem(
-        icon = Icons.Default.FolderShared,
-        labelRes = R.string.feature_shares,
-        route = "shares"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Lan,
-        labelRes = R.string.feature_network,
-        route = "network"
-    ),
-    NavigationItem(
-        icon = Icons.Default.Apps,
-        labelRes = R.string.feature_apps,
-        route = "apps"
     ),
 )
 
@@ -185,7 +71,7 @@ fun MainScreen(
     val selectedDestination by remember {
         derivedStateOf {
             val currentRoute = currentBackstackEntry?.destination?.parent?.route
-            NavigationDrawerItems.firstOrNull { it.route == currentRoute }
+            MainNavigationItems.firstOrNull { it.route == currentRoute }
         }
     }
 
@@ -193,9 +79,9 @@ fun MainScreen(
 
     ProvideNavigationItems(
         selectedNavigationItem = selectedDestination,
-        bottomNavigationItems = BottomNavigationItems,
-        navigationRailItems = NavigationRailItems,
-        navigationDrawerItems = NavigationDrawerItems
+        bottomNavigationItems = MainNavigationItems,
+        navigationRailItems = MainNavigationItems,
+        navigationDrawerItems = MainNavigationItems
     ) {
         CompositionLocalProvider(
             LocalNavigationMode provides calculateFromAdaptiveInfo(currentWindowAdaptiveInfo()),
@@ -212,7 +98,11 @@ fun MainScreen(
                         }
                     )
                 },
-                onNavigationItemClick = { navController.navigate(it.route) },
+                onNavigationItemClick = { item ->
+                    navController.navigate(item.route) {
+                        launchSingleTop = true
+                    }
+                },
                 modifier = modifier
             ) {
                 MainNavHost(

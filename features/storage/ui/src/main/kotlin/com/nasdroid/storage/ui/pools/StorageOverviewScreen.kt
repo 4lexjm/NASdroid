@@ -26,8 +26,8 @@ fun StorageOverviewScreen(
         modifier = modifier
     ) { contentPadding ->
         PoolsScreen(
-            onShowDetails = {
-                onNavigate("poolDetails/$it")
+            onShowDetails = { poolId ->
+                onNavigate("pool/$poolId")
             },
             contentPadding = contentPadding + PaddingValues(
                 horizontal = MaterialThemeExt.paddings.large,

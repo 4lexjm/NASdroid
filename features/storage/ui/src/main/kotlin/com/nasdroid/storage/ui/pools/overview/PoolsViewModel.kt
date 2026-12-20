@@ -22,6 +22,13 @@ class PoolsViewModel(
      */
     val isLoading: StateFlow<Boolean> = _isLoading
 
+    private val _hasError = MutableStateFlow(false)
+
+    /**
+     * Whether the last pool loading attempt failed.
+     */
+    val hasError: StateFlow<Boolean> = _hasError
+
     private val _pools = MutableStateFlow<List<PoolOverview>>(emptyList())
 
     /**
@@ -38,9 +45,17 @@ class PoolsViewModel(
      */
     fun refresh() {
         _isLoading.value = true
+        _hasError.value = false
         viewModelScope.launch {
-            val pools = getPoolOverviews()
-            _pools.emit(pools.getOrThrow()) // TODO error handling
+            val result = getPoolOverviews()
+            result.fold(
+                onSuccess = { loadedPools ->
+                    _pools.value = loadedPools
+                },
+                onFailure = {
+                    _hasError.value = true
+                },
+            )
             _isLoading.value = false
         }
     }
