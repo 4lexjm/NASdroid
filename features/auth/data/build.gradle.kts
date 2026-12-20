@@ -48,4 +48,9 @@ dependencies {
     implementation(libs.sqldelight.extensions.coroutines)
 
     implementation(libs.koin.android)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.sqldelight.driver.jvm)
 }

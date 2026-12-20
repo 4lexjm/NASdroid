@@ -1,9 +1,6 @@
 package com.nasdroid.api.websocket.jsonrpc
 
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logger
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.pingInterval
@@ -393,15 +390,6 @@ class JsonRpcWebsocketClient {
 }
 
 private val WebsocketKtorClient = HttpClient {
-    install(Logging) {
-        level = LogLevel.ALL
-        logger = object : Logger {
-            override fun log(message: String) {
-                println(message)
-            }
-        }
-    }
-
     install(WebSockets) {
         pingInterval = 1.minutes
     }

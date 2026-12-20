@@ -13,9 +13,6 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logger
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.bearerAuth
 import io.ktor.http.ContentType
@@ -33,15 +30,6 @@ fun getRestApiClient(
     apiStateProvider: ApiStateProvider,
 ): HttpClient {
     return HttpClient {
-        install(Logging) {
-            level = LogLevel.ALL
-            logger = object : Logger {
-                override fun log(message: String) {
-                    println("Ktor: $message")
-                }
-            }
-        }
-
         install(ContentNegotiation) {
             json(
                 Json {

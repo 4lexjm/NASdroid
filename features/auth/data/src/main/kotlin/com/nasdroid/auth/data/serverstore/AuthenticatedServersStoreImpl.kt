@@ -14,6 +14,7 @@ import kotlin.coroutines.CoroutineContext
 @Suppress("InjectDispatcher")
 internal class AuthenticatedServersStoreImpl(
     private val database: AuthDatabase,
+    private val credentialCipher: CredentialCipher,
 ) : AuthenticatedServersStore {
 
     private val context: CoroutineContext = Dispatchers.IO
@@ -38,11 +39,14 @@ internal class AuthenticatedServersStoreImpl(
             val authData = database.storedServersQueries.selectAuthentication(serverId)
                 .executeAsOne()
             if (authData.key != null) {
-                Authentication.ApiKey(authData.key)
+                Authentication.ApiKey(credentialCipher.decrypt(authData.key))
             } else {
                 requireNotNull(authData.username)
                 requireNotNull(authData.password)
-                Authentication.Basic(authData.username, authData.password)
+                Authentication.Basic(
+                    username = authData.username,
+                    password = credentialCipher.decrypt(authData.password),
+                )
             }
         }
     }
@@ -60,7 +64,7 @@ internal class AuthenticatedServersStoreImpl(
                     is Authentication.ApiKey -> {
                         database.apiKeysQueries.insert(
                             key_id = null,
-                            key = authentication.key,
+                            key = credentialCipher.encrypt(authentication.key),
                         )
                         val keyId = database.apiKeysQueries.lastInsertedRowId().executeAsOne()
                         database.storedServersQueries.insert(
@@ -75,7 +79,7 @@ internal class AuthenticatedServersStoreImpl(
                         database.basicAuthsQueries.insert(
                             basic_id = null,
                             username = authentication.username,
-                            password = authentication.password,
+                            password = credentialCipher.encrypt(authentication.password),
                         )
                         val basicId = database.basicAuthsQueries.lastInsertedRowId().executeAsOne()
                         database.storedServersQueries.insert(
