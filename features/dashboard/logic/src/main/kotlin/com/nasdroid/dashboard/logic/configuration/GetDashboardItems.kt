@@ -40,11 +40,11 @@ class GetDashboardItems(
             }
             Result.success(newList)
         }
-        .catch {
-            when (it) {
+        .catch { throwable ->
+            when (throwable) {
                 is MethodCallError,
-                is HttpNotOkException -> emit(Result.failure(it))
-                else -> throw it
+                is HttpNotOkException -> emit(Result.failure(throwable))
+                else -> throw throwable
             }
         }
 }

@@ -21,9 +21,9 @@ class GetNetworkConfiguration(
                 limit = null,
                 offset = null,
             ).first { it.name == INTERFACE_GRAPH_NAME }.identifiers
-            val adapters = adapterNames.orEmpty().map {
+            val adapters = adapterNames.orEmpty().map { name ->
                 NetworkConfiguration.NetworkAdapter(
-                    name = it,
+                    name = name,
                     address = null // TODO Get the address for an adapter
                 )
             }

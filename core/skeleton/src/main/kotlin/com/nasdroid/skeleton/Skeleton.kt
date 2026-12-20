@@ -52,9 +52,9 @@ fun SkeletonPreview() {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     ) {
-        Scaffold {
+        Scaffold { paddingValues ->
             Column(
-                modifier = Modifier.padding(it).padding(16.dp),
+                modifier = Modifier.padding(paddingValues).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Skeleton(

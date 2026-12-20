@@ -120,9 +120,9 @@ class GetAvailableApps(
         searchQuery: String
     ): List<com.nasdroid.api.websocket.app.AvailableApp> {
         return if (searchQuery.isNotEmpty()) {
-            filter {
-                it.title.contains(searchQuery, ignoreCase = true) ||
-                    it.description.contains(searchQuery, ignoreCase = true)
+            filter { app ->
+                app.title.contains(searchQuery, ignoreCase = true) ||
+                    app.description.contains(searchQuery, ignoreCase = true)
             }
         } else {
             this

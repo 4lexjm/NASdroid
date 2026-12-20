@@ -20,11 +20,11 @@ class GetAllServers(
     operator fun invoke(): Flow<List<Server>> {
         return authenticatedServersStore.getAllServers()
             .mapLatest { servers ->
-                servers.map {
+                servers.map { server ->
                     Server(
-                        id = it.uid,
-                        name = it.name,
-                        url = it.serverAddress
+                        id = server.uid,
+                        name = server.name,
+                        url = server.serverAddress
                     )
                 }
             }

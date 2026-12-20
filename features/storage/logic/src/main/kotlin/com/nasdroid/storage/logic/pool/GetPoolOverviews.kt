@@ -45,8 +45,8 @@ class GetPoolOverviews(
     private fun Pool.calculateTopologyHealth(): PoolOverview.TopologyHealth {
         var degradedVdevs = 0
         var offlineVdevs = 0
-        topology.data.forEach {
-            when (it.status) {
+        topology.data.forEach { vdev ->
+            when (vdev.status) {
                 PoolStatus.Online -> { /* no-op */ }
                 PoolStatus.Degraded -> degradedVdevs++
                 PoolStatus.Offline,

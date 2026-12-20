@@ -33,10 +33,10 @@ class GetDiskGraphs(
             return@withContext StrongResult.success(emptyList())
         }
         val reportingData = reportingApi.getData(
-            graphs = disks.flatMap {
+            graphs = disks.flatMap { disk ->
                 listOf(
-                    RequestedGraph(RequestedGraph.GraphName.DiskIo, it),
-                    RequestedGraph(RequestedGraph.GraphName.DiskTemp, it)
+                    RequestedGraph(RequestedGraph.GraphName.DiskIo, disk),
+                    RequestedGraph(RequestedGraph.GraphName.DiskTemp, disk)
                 )
             },
             unit = when (timeframe) {

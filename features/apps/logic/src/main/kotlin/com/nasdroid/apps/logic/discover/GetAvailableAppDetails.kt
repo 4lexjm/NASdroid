@@ -51,11 +51,11 @@ class GetAvailableAppDetails(
                 catalog = catalog,
                 train = train,
                 chartVersion = catalogDetails.latestVersion,
-                maintainers = catalogDetails.maintainers.map {
+                maintainers = catalogDetails.maintainers.map { maintainer ->
                     AvailableAppDetails.ChartDetails.Maintainer(
-                        name = it.name,
-                        url = it.url.orEmpty(),
-                        email = it.email
+                        name = maintainer.name,
+                        url = maintainer.url.orEmpty(),
+                        email = maintainer.email
                     )
                 }
             )

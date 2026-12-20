@@ -40,8 +40,8 @@ fun ReportingOverviewScreen(
 
     NavigationSuiteScaffold(
         title = { Text("Reporting") },
-        onNavigate = { navController.navigate(it) }
-    ) {
+        onNavigate = { route -> navController.navigate(route) }
+    ) { paddingValues ->
         ReportingOverviewContent(
             selectedCategory = selectedCategory,
             onCategoryClick = viewModel::setCategory,
@@ -52,7 +52,7 @@ fun ReportingOverviewScreen(
             selectedMetrics = selectedMetrics,
             onMetricClick = {},
             graphs = graphs,
-            modifier = modifier.padding(it),
+            modifier = modifier.padding(paddingValues),
             contentPadding = contentPadding
         )
     }

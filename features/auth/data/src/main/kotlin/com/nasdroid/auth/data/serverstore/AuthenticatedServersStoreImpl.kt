@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
+@Suppress("InjectDispatcher")
 internal class AuthenticatedServersStoreImpl(
     private val database: AuthDatabase,
 ) : AuthenticatedServersStore {

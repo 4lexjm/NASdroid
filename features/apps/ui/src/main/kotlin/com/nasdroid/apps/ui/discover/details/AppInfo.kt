@@ -16,10 +16,10 @@ internal fun AppInfo(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        homepage?.let {
+        homepage?.let { url ->
             AvailableAppListItem(
                 label = stringResource(R.string.discover_details_homepage_label),
-                content = it
+                content = url
             )
         }
         AvailableAppListItem(

@@ -58,8 +58,8 @@ class SelectServerViewModel(
             val result = logIn(server)
             val newState = result.fold(
                 onSuccess = { LoginState.LoginSuccess },
-                onFailure = {
-                    when (it) {
+                onFailure = { error ->
+                    when (error) {
                         LoginError.InvalidCredentials -> LoginState.Error.CredentialsInvalid
                         LoginError.ServerUnreachable -> LoginState.Error.ServerUnreachable
                         LoginError.Unknown -> LoginState.Error.Generic

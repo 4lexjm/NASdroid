@@ -65,8 +65,8 @@ fun NavigationDrawerLayout(
                         NavigationDrawerContent(
                             items = drawerItems,
                             selectedItem = selectedItem,
-                            onItemClick = {
-                                onNavigationItemClick(it)
+                            onItemClick = { item ->
+                                onNavigationItemClick(item)
                                 coroutineScope.launch { drawerState.close() }
                             },
                             headerContent = drawerHeaderContent
