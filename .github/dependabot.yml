@@ -13,3 +13,10 @@ updates:
       day: "wednesday"
       time: "23:23"
       timezone: "Etc/UTC"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "23:23"
+      timezone: "Etc/UTC"

@@ -1,7 +1,8 @@
 name: "Triage"
 
 on:
-  - pull_request_target
+  pull_request:
+    branches: [ "main" ]
 
 jobs:
   label:
@@ -11,9 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - uses: actions/labeler@v4
+      - uses: actions/labeler@v6
         with:
           configuration-path: .github/area-labeler.yml
           sync-labels: true

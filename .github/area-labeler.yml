@@ -1,60 +1,114 @@
 workflows:
-  - .github/**/*.yml
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**/*.yml
 documentation:
-  - '**/*.md'
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
 dependencies:
-  - gradle/libs.versions.toml
+  - changed-files:
+      - any-glob-to-any-file:
+          - gradle/libs.versions.toml
 
 data:
-  - features/*/data/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/*/data/**
 logic:
-  - features/*/logic/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/*/logic/**
 ui-ux:
-  - features/*/ui/**
-  - core/design
-  - core/navigation
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/*/ui/**
+          - core/design/**
+          - core/navigation/**
 
 core:api:
-  - core/api/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/api/**
 core:compose-logviewer:
-  - core/compose-logviewer/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/compose-logviewer/**
 core:compose-segmentedprogressindicator:
-  - core/compose-segmentedprogressindicator/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/compose-segmentedprogressindicator/**
 core:design:
-  - core/design/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/design/**
 core:navigation:
-  - core/navigation/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/navigation/**
 core:skeleton:
-  - core/skeleton/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/skeleton/**
 core:strong-result:
-  - core/strong-result/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - core/strong-result/**
 
 features:apps:
-  - features/apps/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/apps/**
 features:auth:
-  - features/auth/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/auth/**
 features:credentials:
-  - features/credentials/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/credentials/**
 features:dashboard:
-  - features/dashboard/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/dashboard/**
 features:dataprotection:
-  - features/dataprotection/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/dataprotection/**
 features:datasets:
-  - features/datasets/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/datasets/**
 features:network:
-  - features/network/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/network/**
 features:power:
-  - features/power/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/power/**
 features:reporting:
-  - features/reporting/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/reporting/**
 features:shares:
-  - features/shares/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/shares/**
 features:storage:
-  - features/storage/**
-feature:systemsettings:
-  - features/systemsettings/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/storage/**
+features:systemsettings:
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/systemsettings/**
 features:virtualization:
-  - features/virtualization/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - features/virtualization/**
 
 apitester:
-  - apitester/**
+  - changed-files:
+      - any-glob-to-any-file:
+          - apitester/**
