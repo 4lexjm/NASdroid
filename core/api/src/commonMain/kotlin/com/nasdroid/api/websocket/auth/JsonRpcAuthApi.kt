@@ -57,7 +57,7 @@ class JsonRpcAuthApi(
     override suspend fun logIn(username: String, password: String, otpToken: String?): Boolean {
         return try {
             val response = client.callMethod<LoginExResult, LoginExPasswordParams>(
-                method = "auth.login_ex",
+                method = METHOD_LOGIN_EX,
                 params = listOf(
                     LoginExPasswordParams(
                         username = username,
@@ -66,8 +66,10 @@ class JsonRpcAuthApi(
                 )
             )
             when (response.responseType) {
-                 RESPONSE_SUCCESS -> true
-                 RESPONSE_OTP_REQUIRED -> {
+                RESPONSE_SUCCESS -> {
+                    true
+                }
+                RESPONSE_OTP_REQUIRED -> {
                     if (otpToken == null) {
                         false
                     } else {
@@ -78,7 +80,9 @@ class JsonRpcAuthApi(
                         otpResponse.responseType == RESPONSE_SUCCESS
                     }
                 }
-                else -> false
+                else -> {
+                    false
+                }
             }
         } catch (_: MethodCallError) {
             val params = listOf(
@@ -91,10 +95,10 @@ class JsonRpcAuthApi(
     }
 
     override suspend fun logInWithApiKey(apiKey: String, username: String?): Boolean {
-        if (!username.isNullOrBlank()) {
+        val explicitLoginResult = if (!username.isNullOrBlank()) {
             try {
                 val response = client.callMethod<LoginExResult, LoginExApiKeyParams>(
-                    method = "auth.login_ex",
+                    method = METHOD_LOGIN_EX,
                     params = listOf(
                         LoginExApiKeyParams(
                             username = username,
@@ -102,20 +106,23 @@ class JsonRpcAuthApi(
                         )
                     )
                 )
-                return response.responseType == RESPONSE_SUCCESS
+                response.responseType == RESPONSE_SUCCESS
             } catch (_: MethodCallError) {
                 // Fall back to legacy auth.login_with_api_key below
+                null
             }
+        } else {
+            null
         }
-        return try {
+        return explicitLoginResult ?: try {
             client.callMethod("auth.login_with_api_key", listOf(apiKey))
         } catch (_: MethodCallError) {
             // If auth.login_with_api_key was removed (TrueNAS 26/27+) and username wasn't provided,
             // attempt default TrueNAS admin accounts with API_KEY_PLAIN.
-            for (candidateUser in listOf("truenas_admin", "admin", "root")) {
-                val succeeded = runCatching {
+            DEFAULT_API_KEY_USERS.any { candidateUser ->
+                runCatching {
                     val res = client.callMethod<LoginExResult, LoginExApiKeyParams>(
-                        method = "auth.login_ex",
+                        method = METHOD_LOGIN_EX,
                         params = listOf(
                             LoginExApiKeyParams(
                                 username = candidateUser,
@@ -125,18 +132,14 @@ class JsonRpcAuthApi(
                     )
                     res.responseType == RESPONSE_SUCCESS
                 }.getOrDefault(false)
-                if (succeeded) {
-                    return true
-                }
             }
-            false
         }
     }
 
     override suspend fun logInWithToken(token: String): Boolean {
         return try {
             val response = client.callMethod<LoginExResult, LoginExTokenParams>(
-                method = "auth.login_ex",
+                method = METHOD_LOGIN_EX,
                 params = listOf(LoginExTokenParams(token = token))
             )
             response.responseType == RESPONSE_SUCCESS
@@ -173,9 +176,14 @@ class JsonRpcAuthApi(
         return client.callMethod<Boolean, String>("auth.two_factor_auth", listOf(username, password))
     }
 
+    /**
+     * Constants for [JsonRpcAuthApi].
+     */
     companion object {
+        private const val METHOD_LOGIN_EX = "auth.login_ex"
         private const val RESPONSE_SUCCESS = "SUCCESS"
         private const val RESPONSE_OTP_REQUIRED = "OTP_REQUIRED"
+        private val DEFAULT_API_KEY_USERS = listOf("truenas_admin", "admin", "root")
     }
 }
 

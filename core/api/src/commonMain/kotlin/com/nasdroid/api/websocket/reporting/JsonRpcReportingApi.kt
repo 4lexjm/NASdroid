@@ -195,6 +195,9 @@ class JsonRpcReportingApi(
         return client.subscribe("reporting.realtime")
     }
 
+    /**
+     * Constants for [JsonRpcReportingApi].
+     */
     companion object {
         private val LEGACY_ONLY_GRAPHS = setOf(
             RequestedGraph.GraphName.ArcActualRate,

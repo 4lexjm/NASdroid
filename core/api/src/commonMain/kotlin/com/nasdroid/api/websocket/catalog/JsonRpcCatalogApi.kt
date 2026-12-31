@@ -55,7 +55,10 @@ class JsonRpcCatalogApi(
                 serializer = ListSerializer(AvailableApp.serializer())
             )
             availableApps.firstOrNull { app ->
-                app.name == appName && (app.train.equals(train, ignoreCase = true) || app.catalog.equals(train, ignoreCase = true))
+                app.name == appName && (
+                    app.train.equals(train, ignoreCase = true) ||
+                        app.catalog.equals(train, ignoreCase = true)
+                    )
             } ?: availableApps.firstOrNull { app -> app.name == appName } ?: throw error
         }
     }
