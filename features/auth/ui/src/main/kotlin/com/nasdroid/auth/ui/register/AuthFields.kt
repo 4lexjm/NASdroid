@@ -147,6 +147,9 @@ sealed interface AuthData {
         val isCreateApiKey: Boolean
     ): AuthData
 
+    /**
+     * State saving utilities for [AuthData].
+     */
     companion object {
         /**
          * A simple state saver for [AuthData]. This should be used in tandem with
@@ -170,10 +173,10 @@ sealed interface AuthData {
                 },
                 restore = { map ->
                     when {
-                        map.contains(keyKey) -> ApiKey(map.getValue(keyKey).toString())
+                        map.contains(keyKey) -> ApiKey(map.getValue(keyKey) as String)
                         map.contains(usernameKey) -> Basic(
-                            username = map.getValue(usernameKey).toString(),
-                            password = map.getValue(passwordKey).toString(),
+                            username = map.getValue(usernameKey) as String,
+                            password = map.getValue(passwordKey) as String,
                             isCreateApiKey = map.getValue(createKeyKey) == true
                         )
                         else -> null

@@ -75,6 +75,7 @@ class DiscoverAppsViewModel(
     /**
      * Flows a list of all available apps to be displayed to the user.
      */
+    @Suppress("NamedArguments")
     @OptIn(ExperimentalCoroutinesApi::class)
     val availableApps: StateFlow<List<SortedApps>> = combine(
         searchText,

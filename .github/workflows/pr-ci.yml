@@ -36,11 +36,16 @@ jobs:
         variant: [Debug]
         module:
           - app
+          - core:api
           - features:apps:data
           - features:apps:logic
+          - features:auth:data
+          - features:auth:logic
           - features:dashboard:logic
+          - features:power:logic
           - features:reporting:data
           - features:reporting:logic
+          - features:storage:logic
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -49,7 +54,7 @@ jobs:
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
 
       - name: Setup Gradle

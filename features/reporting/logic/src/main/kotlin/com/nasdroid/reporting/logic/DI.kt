@@ -17,6 +17,7 @@ import org.koin.dsl.module
 /**
  * A Koin module to inject the reporting logic dependency graph.
  */
+@Suppress("InjectDispatcher")
 val ReportingLogicModule = module {
     includes(ReportingDataModule)
 

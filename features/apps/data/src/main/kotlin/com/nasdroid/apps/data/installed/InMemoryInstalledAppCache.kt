@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.nasdroid.apps.data.AppsDatabase
 import com.nasdroid.apps.data.CachedInstalledApps
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -13,9 +14,12 @@ import kotlinx.coroutines.withContext
 /**
  * An implementation of [InstalledAppCache] that is backed by an in-memory database.
  */
+@Suppress("InjectDispatcher")
 class InMemoryInstalledAppCache(
-    private val database: AppsDatabase
+    private val database: AppsDatabase,
 ) : InstalledAppCache {
+
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 
     private val queries
         get() = database.cachedInstalledAppsQueries
@@ -28,7 +32,7 @@ class InMemoryInstalledAppCache(
             queries.searchAll("%$searchTerm%")
         }
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
             .mapLatest { cachedInstalledApps ->
                 cachedInstalledApps.map { cachedApp ->
                     CachedInstalledApp(
@@ -46,20 +50,20 @@ class InMemoryInstalledAppCache(
     }
 
     override suspend fun submitInstalledApps(installedApps: List<CachedInstalledApp>) {
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             queries.transaction {
                 queries.deleteAll()
-                installedApps.forEach {
+                installedApps.forEach { app ->
                     queries.insert(
                         CachedInstalledApps(
-                            app_name = it.name,
-                            version = it.version,
-                            icon_url = it.iconUrl,
-                            catalog = it.catalog,
-                            train = it.train,
-                            state = it.state.name,
-                            update_available = it.hasUpdateAvailable,
-                            web_portal_url = it.webPortalUrl
+                            app_name = app.name,
+                            version = app.version,
+                            icon_url = app.iconUrl,
+                            catalog = app.catalog,
+                            train = app.train,
+                            state = app.state.name,
+                            update_available = app.hasUpdateAvailable,
+                            web_portal_url = app.webPortalUrl
                         )
                     )
                 }
@@ -68,19 +72,19 @@ class InMemoryInstalledAppCache(
     }
 
     override suspend fun deleteInstalledApp(appName: String) {
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             queries.deleteOne(appName)
         }
     }
 
     override suspend fun setState(appName: String, state: CachedInstalledApp.State) {
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             queries.updateState(state = state.name, app_name = appName)
         }
     }
 
     override suspend fun setAppVersion(appName: String, version: String, updateAvailable: Boolean) {
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             queries.transaction {
                 queries.updateUpdateAvailable(update_available = updateAvailable, app_name = appName)
                 queries.updateAppVersion(version = version, app_name = appName)

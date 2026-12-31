@@ -39,6 +39,7 @@ dependencies {
     api(projects.core.api)
     api(projects.core.strongResult)
     api(libs.datatypes.capacity)
+    api(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.navigation)
     implementation(libs.bundles.compose)
@@ -46,4 +47,8 @@ dependencies {
 
     implementation(libs.koin.android)
     implementation(libs.koin.android.compose)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
