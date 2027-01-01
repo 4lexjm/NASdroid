@@ -4,6 +4,8 @@ This project is no longer maintained. For a brief explanation, see https://githu
 
 # NASdroid
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/4lexjm/NASdroid/badge)](https://scorecard.dev/viewer/?uri=github.com/4lexjm/NASdroid)
+
 NASdroid is an unofficial Android client for [TrueNAS](https://www.truenas.com/) server management.
 
 ## Releases
