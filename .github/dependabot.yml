@@ -8,15 +8,22 @@ updates:
   - package-ecosystem: "gradle" # See documentation for possible values
     directory: "/" # Location of package manifests
     labels: []
+    open-pull-requests-limit: 5
     schedule:
       interval: "weekly"
       day: "wednesday"
       time: "23:23"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
   - package-ecosystem: "github-actions"
     directory: "/"
+    open-pull-requests-limit: 5
     schedule:
       interval: "weekly"
       day: "wednesday"
       time: "23:23"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
